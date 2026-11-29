@@ -3,13 +3,37 @@ from django.utils import timezone
 from django.db import connection
 from django.contrib.auth.models import User
 from pprint import pprint
-from django.db.models import Count, Avg, Min, Max, CharField, Value, Sum, F, Q, Case, When, Value
-from django.db.models.functions import Upper, Lower, Length, Concat
+from django.db.models import Count, Avg, Min, Max, CharField, Value, Sum, F, Q, Case, When, Value, Subquery, OuterRef
+from django.db.models.functions import Upper, Lower, Length, Concat,Coalesce
 import random
-from django.db.models.functions import Coalesce
 import itertools
+from django.db.models import DateField
 
 def run():
+    restaurants = Restaurant.objects.all()
+
+    sales = Sale.objects.filter(restaurant = OuterRef('pk')).order_by('-datetime')
+
+    restaurants = restaurants.annotate(
+        last_sale_income = Subquery(sales.values('income')[:1]),
+        last_sale_expenditure = Subquery(sales.values('expenditure')[:1]),
+        profit = F('last_sale_income') - F('last_sale_expenditure')
+    )
+
+    for r in restaurants:
+        print(r.last_sale_income)
+
+    pprint(connection.queries)
+
+
+''' 
+    restaurants = Restaurant.objects.filter(restaurant_type__in=['IT','CH'])
+
+    sales = Sale.objects.filter(restaurant__in = Subquery(restaurants.values('pk')))
+
+    print(len(sales))
+
+
     first_sale = Sale.objects.aggregate(
         first_sale=Min('datetime')
     )['first_sale']
@@ -38,11 +62,6 @@ def run():
         Sale.objects.annotate(
             daterange = case
         ).values('daterange').annotate(total_sales = Sum('income')))
-
-    # pprint(connection.queries)
-
-
-''' 
     types = Restaurant.TypeChoices
     European = Q(restaurant_type = types.ITALIAN) | Q(restaurant_type = types.GREEK)
     restaurants = Restaurant.objects.annotate(

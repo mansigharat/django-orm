@@ -3,13 +3,29 @@ from django.utils import timezone
 from django.db import connection
 from django.contrib.auth.models import User
 from pprint import pprint
-from django.db.models import Count, Avg, Min, Max, CharField, Value, Sum, F, Q, Case, When, Value, Subquery, OuterRef
+from django.db.models import Count, Avg, Min, Max, CharField, Value, Sum, F, Q, Case, When, Value, Subquery, OuterRef, Exists
 from django.db.models.functions import Upper, Lower, Length, Concat,Coalesce
 import random
 import itertools
 from django.db.models import DateField
 
 def run():
+
+    restaurants = Restaurant.objects.filter(
+        Exists(Rating.objects.filter(restaurant = OuterRef('pk'), rating = 5))
+    )
+
+    restaurants2 = Restaurant.objects.filter(
+            ~Exists(Rating.objects.filter(restaurant = OuterRef('pk'), rating = 5))
+        )
+    
+    print(restaurants.count())
+    print(restaurants2.count())
+
+    pprint(connection.queries)
+
+
+''' 
     restaurants = Restaurant.objects.all()
 
     sales = Sale.objects.filter(restaurant = OuterRef('pk')).order_by('-datetime')
@@ -22,11 +38,6 @@ def run():
 
     for r in restaurants:
         print(r.last_sale_income)
-
-    pprint(connection.queries)
-
-
-''' 
     restaurants = Restaurant.objects.filter(restaurant_type__in=['IT','CH'])
 
     sales = Sale.objects.filter(restaurant__in = Subquery(restaurants.values('pk')))

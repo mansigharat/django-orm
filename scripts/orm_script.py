@@ -7,27 +7,58 @@ from django.db.models import Count, Avg, Min, Max, CharField, Value, Sum, F, Q, 
 from django.db.models.functions import Upper, Lower, Length, Concat
 import random
 from django.db.models.functions import Coalesce
+import itertools
 
 def run():
+    first_sale = Sale.objects.aggregate(
+        first_sale=Min('datetime')
+    )['first_sale']
+
+    last_sale = Sale.objects.aggregate(
+        last_sale=Max('datetime')
+    )['last_sale']
+
+    dates = []
+    count = itertools.count()
+
+    while (dt := first_sale + timezone.timedelta(days=10 * next(count))) <= last_sale:
+        dates.append(dt)
+
+    pprint(dates)
+
+    # pprint(connection.queries)
+
+
+''' 
+    types = Restaurant.TypeChoices
+    European = Q(restaurant_type = types.ITALIAN) | Q(restaurant_type = types.GREEK)
     restaurants = Restaurant.objects.annotate(
+        continent = Case(
+            When(European, then = Value("European")),
+            When(Q(restaurant_type = types.INDIAN) | Q(restaurant_type = types.CHINESE), then = Value("Asians")),
+            When(restaurant_type = types.MEXICAN, then = Value("North America")),
+            default = Value('N/A')
+        )
+    )
+    print(restaurants.filter(continent = "Asians"))
+
+
+restaurants = Restaurant.objects.annotate(
         avg = Avg('ratings__rating'),
         num_ratings = Count('ratings__pk')
     )
-
-    print(restaurants.values('avg', 'num_ratings'))
+    # print(restaurants.values('avg', 'num_ratings'))
     restaurants = restaurants.annotate(
     rating_bucket=Case(
         When(avg__gt=3.5, then=Value('Highly Rated')),
         When(avg__range=(2.5, 3.5), then=Value('Average Rated')),
         When(avg__lt=2.5, then=Value('Bad Rated')),
-        default=Value('Not Rated'),
-        output_field=CharField()
+        # default=Value('Not Rated'),
+        # output_field=CharField()
     )
 )
 
     print(restaurants.filter(rating_bucket='Highly Rated'))
-    # print(connection.query)
-''' 
     italian = Restaurant.TypeChoices.ITALIAN
 
     r = Restaurant.objects.annotate(

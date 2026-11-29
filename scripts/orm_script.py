@@ -24,7 +24,20 @@ def run():
     while (dt := first_sale + timezone.timedelta(days=10 * next(count))) <= last_sale:
         dates.append(dt)
 
-    pprint(dates)
+    whens = [
+        When(datetime__range = (dt, dt+timezone.timedelta(days=10)), then = Value(dt.date()))
+        for dt in dates
+    ]
+
+    case = Case(
+        *whens,
+        output_field = CharField()
+    )
+
+    print(
+        Sale.objects.annotate(
+            daterange = case
+        ).values('daterange').annotate(total_sales = Sum('income')))
 
     # pprint(connection.queries)
 

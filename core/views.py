@@ -1,6 +1,6 @@
 from django.shortcuts import render, redirect
 # from .forms import RestaurantForm
-from core.models import Restaurant, Sale, Rating, StaffRestaurant
+from core.models import Restaurant, Sale, Rating, StaffRestaurant, Product
 from django.db.models import Sum,Prefetch
 from django.utils import timezone
 from django.db import transaction
@@ -23,8 +23,14 @@ def order_product(request):
         form = ProductOrderForm(request.POST)
         if form.is_valid():
             with transaction.atomic():
-                order = form.save()
+                product = Product.objects.select_for_update().get(
+                    id = form.cleaned_data['product'].pk
+                    
+                )
+                import time
+                time.sleep(5)
 
+                order = form.save()
                 order.product.number_in_stock -= order.number_of_items
                 order.product.save()
             transaction.on_commit(partial(email_user, "manasigharat@gmail.com"))

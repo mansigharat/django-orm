@@ -1,16 +1,24 @@
-from core.models import Restaurant, Rating, Sale, Staff, StaffRestaurant
+from core.models import Restaurant, Rating, Sale, Staff, StaffRestaurant,Product
 from django.utils import timezone
-from django.db import connection
+from django.db import connection,transaction
 from django.contrib.auth.models import User
 from pprint import pprint
 from django.db.models import Count, Avg, Min, Max, CharField, Value, Sum, F, Q, Case, When, Value, Subquery, OuterRef, Exists
 from django.db.models.functions import Upper, Lower, Length, Concat,Coalesce
 import random
-import itertools
+import itertools, time
 from django.db.models import DateField
 
 def run():
+    with transaction.atomic():
+        book = Product.objects.select_for_update().get(name = "book")
+        time.sleep(60)
 
+
+
+
+
+''' 
     restaurants = Restaurant.objects.filter(
         Exists(Rating.objects.filter(restaurant = OuterRef('pk'), rating = 5))
     )
@@ -23,9 +31,6 @@ def run():
     print(restaurants2.count())
 
     pprint(connection.queries)
-
-
-''' 
     restaurants = Restaurant.objects.all()
 
     sales = Sale.objects.filter(restaurant = OuterRef('pk')).order_by('-datetime')

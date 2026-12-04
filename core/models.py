@@ -3,6 +3,9 @@ from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.core.exceptions import ValidationError
 from django.db.models.functions import Lower
+from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
+from django.contrib.contenttypes.models import ContentType
+from django.db.models import Q
 
 def validate_restaurant_name(value):
     if not value.startswith('a'):
@@ -31,6 +34,18 @@ class Restaurant(models.Model):
     class Meta:
         ordering = [Lower('name')]
         get_latest_by = 'date_opened'
+        constraints = [
+            models.CheckConstraint(
+                name = 'valid_latitude',
+                condition= Q(latitude__gte = -90, latitude__lte = 90),
+                violation_error_message = 'Invalid latitude'
+            ),
+            models.CheckConstraint(
+                name = 'valid_longitude',
+                condition= Q(latitude__gte = -180, latitude__lte = 180),
+                violation_error_message = 'Invalid longitude'
+            ),
+        ]
 
     def __str__(self):
         return self.name
@@ -62,13 +77,29 @@ class StaffRestaurant(models.Model):
 
 class Rating(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
-    restaurant = models.ForeignKey(Restaurant, on_delete=models.CASCADE,related_name='ratings')
+    restaurant = models.ForeignKey(
+        Restaurant,
+        on_delete=models.CASCADE,
+        related_name='ratings'
+    )
     rating = models.PositiveSmallIntegerField(
-        validators = [MinValueValidator(1), MaxValueValidator(5)]
+        validators=[
+            MinValueValidator(1),
+            MaxValueValidator(5)
+        ]
     )
 
     def __str__(self):
         return f"Rating : {self.rating}"
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(rating__gte=1, rating__lte=5),
+                name='rating_value_valid',
+                violation_error_message="Rating invalid: must fall between 1 and 5"
+            )
+        ]
 
 class Sale(models.Model):
     restaurant = models.ForeignKey(

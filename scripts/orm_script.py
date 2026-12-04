@@ -10,15 +10,22 @@ import itertools, time
 from django.db.models import DateField
 
 def run():
-    with transaction.atomic():
-        book = Product.objects.select_for_update().get(name = "book")
-        time.sleep(60)
-
+    restaurant = Restaurant.objects.first()
+    user = User.objects.first()
+    rating = Rating.objects.create(
+        restaurant = restaurant,
+        user = user,
+        rating = 7282
+    )
+    print(rating)
 
 
 
 
 ''' 
+with transaction.atomic():
+        book = Product.objects.select_for_update().get(name = "book")
+        time.sleep(60)
     restaurants = Restaurant.objects.filter(
         Exists(Rating.objects.filter(restaurant = OuterRef('pk'), rating = 5))
     )

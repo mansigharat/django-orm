@@ -11,13 +11,13 @@ from django.db.models import DateField
 
 def run():
     restaurant = Restaurant.objects.first()
-    user = User.objects.first()
-    rating = Rating.objects.create(
-        restaurant = restaurant,
-        user = user,
-        rating = 7282
+    Restaurant.objects.create(
+        name = restaurant.name.upper(),
+        latitude = 55,
+        longitude = 55,
+        restaurant_type = Restaurant.TypeChoices.CHINESE,
+        date_opened = timezone.now()
     )
-    print(rating)
 
 
 
